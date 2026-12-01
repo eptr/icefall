@@ -77,7 +77,10 @@ if [ $stage -le 1 ] && [ $stop_stage -ge 1 ]; then
   # We assume that you have downloaded the WenetSpeech corpus
   # to $dl_dir/WenetSpeech
   mkdir -p data/manifests
-  lhotse prepare wenet-speech $dl_dir/WenetSpeech data/manifests -j $nj
+  if [ ! -f $dl_dir/.wenetspeech_completed ]; then
+    lhotse prepare wenet-speech $dl_dir/WenetSpeech data/manifests -j $nj
+    touch $dl_dir/.wenetspeech_completed
+  fi
 fi
 
 if [ $stage -le 2 ] && [ $stop_stage -ge 2 ]; then
@@ -85,7 +88,10 @@ if [ $stage -le 2 ] && [ $stop_stage -ge 2 ]; then
   # We assume that you have downloaded the musan corpus
   # to data/musan
   mkdir -p data/manifests
-  lhotse prepare musan $dl_dir/musan data/manifests
+  if [ ! -f $dl_dir/.musan_completed ]; then
+    lhotse prepare musan $dl_dir/musan data/manifests
+    touch $dl_dir/.musan_completed
+  fi
 fi
 
 if [ $stage -le 3 ] && [ $stop_stage -ge 3 ]; then
@@ -98,7 +104,10 @@ fi
 
 if [ $stage -le 4 ] && [ $stop_stage -ge 4 ]; then
   log "Stage 4: Compute features for DEV and TEST subsets of WenetSpeech (may take 2 minutes)"
-  python3 ./local/compute_fbank_wenetspeech_dev_test.py
+  if [ ! -f data/fbank/.dev_test_complete ]; then
+    python3 ./local/compute_fbank_wenetspeech_dev_test.py
+    touch data/fbank/.dev_test_complete
+  fi
 fi
 
 if [ $stage -le 5 ] && [ $stop_stage -ge 5 ]; then
@@ -130,32 +139,41 @@ fi
 
 if [ $stage -le 8 ] && [ $stop_stage -ge 8 ]; then
   log "Stage 8: Compute features for S"
-  python3 ./local/compute_fbank_wenetspeech_splits.py \
-    --training-subset S \
-    --num-workers 20 \
-    --batch-duration 600 \
-    --start 0 \
-    --num-splits $num_splits
+  if [ ! -f data/fbank/.S_split_completed ]; then
+    python3 ./local/compute_fbank_wenetspeech_splits.py \
+      --training-subset S \
+      --num-workers 20 \
+      --batch-duration 600 \
+      --start 0 \
+      --num-splits $num_splits
+    touch data/fbank/.S_split_completed
+  fi
 fi
 
 if [ $stage -le 9 ] && [ $stop_stage -ge 9 ]; then
   log "Stage 9: Compute features for M"
-  python3 ./local/compute_fbank_wenetspeech_splits.py \
-    --training-subset M \
-    --num-workers 20 \
-    --batch-duration 600 \
-    --start 0 \
-    --num-splits $num_splits
+  if [ ! -f data/fbank/.M_split_completed ]; then
+    python3 ./local/compute_fbank_wenetspeech_splits.py \
+      --training-subset M \
+      --num-workers 20 \
+      --batch-duration 600 \
+      --start 0 \
+      --num-splits $num_splits
+    touch data/fbank/.M_split_completed
+  fi
 fi
 
 if [ $stage -le 10 ] && [ $stop_stage -ge 10 ]; then
   log "Stage 10: Compute features for L"
-  python3 ./local/compute_fbank_wenetspeech_splits.py \
-    --training-subset L \
-    --num-workers 20 \
-    --batch-duration 600 \
-    --start 0 \
-    --num-splits $num_splits
+  if [ ! -f data/fbank/.L_split_completed ]; then
+    python3 ./local/compute_fbank_wenetspeech_splits.py \
+      --training-subset L \
+      --num-workers 20 \
+      --batch-duration 600 \
+      --start 0 \
+      --num-splits $num_splits
+    touch data/fbank/.L_split_completed
+  fi
 fi
 
 if [ $stage -le 11 ] && [ $stop_stage -ge 11 ]; then
@@ -222,7 +240,10 @@ fi
 if [ $stage -le 14 ] && [ $stop_stage -ge 14 ]; then
   log "Stage 14: Compute fbank for musan"
   mkdir -p data/fbank
-  ./local/compute_fbank_musan.py
+  if [ ! -f data/fbank/.musan_completed ]; then
+    python3 ./local/compute_fbank_musan.py
+    touch data/fbank/.musan_completed
+  fi
 fi
 
 if [ $stage -le 15 ] && [ $stop_stage -ge 15 ]; then
@@ -252,8 +273,10 @@ if [ $stage -le 15 ] && [ $stop_stage -ge 15 ]; then
       --output-file $lang_char_dir/text_words_segmentation
   fi
 
-  cat $lang_char_dir/text_words_segmentation | sed 's/ /\n/g' \
-    | sort -u | sed '/^$/d' | uniq > $lang_char_dir/words_no_ids.txt
+  if [ ! -f $lang_char_dir/words_no_ids.txt ]; then
+    cat $lang_char_dir/text_words_segmentation | sed 's/ /\n/g' \
+      | sort -u | sed '/^$/d' | uniq > $lang_char_dir/words_no_ids.txt
+  fi
 
   if [ ! -f $lang_char_dir/words.txt ]; then
     python3 ./local/prepare_words.py \
@@ -296,7 +319,9 @@ fi
 
 if [ $stage -le 18 ] && [ $stop_stage -ge 18 ]; then
   log "Stage 18: Compile LG"
-  python ./local/compile_lg.py --lang-dir $lang_char_dir
+  if [ ! -f $lang_char_dir/LG.pt ]; then
+    python ./local/compile_lg.py --lang-dir $lang_char_dir
+  fi
 fi
 
 # prepare RNNLM data
@@ -311,7 +336,7 @@ if [ $stage -le 19 ] && [ $stop_stage -ge 19 ]; then
   log "Genearating training text data"
 
   if [ ! -f $text_out_dir/lm_data.pt ]; then
-    ./local/prepare_char_lm_training_data.py \
+    python3 ./local/prepare_char_lm_training_data.py \
       --lang-char data/lang_char \
       --lm-data $lang_char_dir/text_words_segmentation \
       --lm-archive $text_out_dir/lm_data.pt
@@ -332,13 +357,15 @@ if [ $stage -le 19 ] && [ $stop_stage -ge 19 ]; then
       --output-file $text_out_dir/valid_text_words_segmentation
   fi
 
-  ./local/prepare_char_lm_training_data.py \
-    --lang-char data/lang_char \
-    --lm-data $text_out_dir/valid_text_words_segmentation \
-    --lm-archive $text_out_dir/lm_data_valid.pt
+  if [ ! -f $text_out_dir/lm_data_valid.pt ]; then
+    python3 ./local/prepare_char_lm_training_data.py \
+      --lang-char data/lang_char \
+      --lm-data $text_out_dir/valid_text_words_segmentation \
+      --lm-archive $text_out_dir/lm_data_valid.pt
+  fi
 
   # prepare TEST text data
-  if [ ! -f $text_out_dir/TEST_text_words_segmentation ]; then
+  if [ ! -f $text_out_dir/test_text_words_segmentation ]; then
     log "Prepare text for test set."
     for test_set in TEST_MEETING TEST_NET; do
         gunzip -c data/manifests/wenetspeech_supervisions_${test_set}.jsonl.gz \
@@ -353,12 +380,13 @@ if [ $stage -le 19 ] && [ $stop_stage -ge 19 ]; then
 
     cat $text_out_dir/TEST_*_text_words_segmentation > $text_out_dir/test_text_words_segmentation
   fi
-
-  ./local/prepare_char_lm_training_data.py \
-    --lang-char data/lang_char \
-    --lm-data $text_out_dir/test_text_words_segmentation \
-    --lm-archive $text_out_dir/lm_data_test.pt
-
+ 
+  if [ ! -f $text_out_dir/lm_data_test.pt ]; then
+    python3 ./local/prepare_char_lm_training_data.py \
+      --lang-char data/lang_char \
+      --lm-data $text_out_dir/test_text_words_segmentation \
+      --lm-archive $text_out_dir/lm_data_test.pt
+  fi
 fi
 
 # sort RNNLM data
@@ -367,61 +395,78 @@ if [ $stage -le 20 ] && [ $stop_stage -ge 20 ]; then
 
   log "Sort lm data"
 
-  ./local/sort_lm_training_data.py \
-    --in-lm-data $text_out_dir/lm_data.pt \
-    --out-lm-data $text_out_dir/sorted_lm_data.pt \
-    --out-statistics $text_out_dir/statistics.txt
-
-  ./local/sort_lm_training_data.py \
-    --in-lm-data $text_out_dir/lm_data_valid.pt \
-    --out-lm-data $text_out_dir/sorted_lm_data-valid.pt \
-    --out-statistics $text_out_dir/statistics-valid.txt
-
-  ./local/sort_lm_training_data.py \
-    --in-lm-data $text_out_dir/lm_data_test.pt \
-    --out-lm-data $text_out_dir/sorted_lm_data-test.pt \
-    --out-statistics $text_out_dir/statistics-test.txt
+  if [ ! -f $text_out_dir/sorted_lm_data.pt ]; then
+    python3 ./local/sort_lm_training_data.py \
+      --in-lm-data $text_out_dir/lm_data.pt \
+      --out-lm-data $text_out_dir/sorted_lm_data.pt \
+      --out-statistics $text_out_dir/statistics.txt
+  fi
+  
+  if [ ! -f $text_out_dir/sorted_lm_data-valid.pt ]; then
+    python3 ./local/sort_lm_training_data.py \
+      --in-lm-data $text_out_dir/lm_data_valid.pt \
+      --out-lm-data $text_out_dir/sorted_lm_data-valid.pt \
+      --out-statistics $text_out_dir/statistics-valid.txt
+  fi
+  
+  if [ ! -f $text_out_dir/sorted_lm_data-test.pt ]; then
+    python3 ./local/sort_lm_training_data.py \
+      --in-lm-data $text_out_dir/lm_data_test.pt \
+      --out-lm-data $text_out_dir/sorted_lm_data-test.pt \
+      --out-statistics $text_out_dir/statistics-test.txt
+  fi
 fi
 
 export CUDA_VISIBLE_DEVICES="0,1"
 
 if [ $stage -le 21 ] && [ $stop_stage -ge 21 ]; then
   log "Stage 21: Train RNN LM model"
-  python ../../../icefall/rnn_lm/train.py \
-    --start-epoch 0 \
-    --world-size 2 \
-    --num-epochs 20 \
-    --use-fp16 0 \
-    --embedding-dim 2048 \
-    --hidden-dim 2048 \
-    --num-layers 2 \
-    --batch-size 400 \
-    --exp-dir rnnlm_char/exp \
-    --lm-data data/lm_char/sorted_lm_data.pt \
-    --lm-data-valid data/lm_char/sorted_lm_data-valid.pt \
-    --vocab-size 5537 \
-    --master-port 12340
+  
+  if [ ! -f rnnlm_char/exp/best-train-loss.pt ]; then
+    python3 ../../../icefall/rnn_lm/train.py \
+      --start-epoch 0 \
+      --world-size 2 \
+      --num-epochs 20 \
+      --use-fp16 0 \
+      --embedding-dim 2048 \
+      --hidden-dim 2048 \
+      --num-layers 2 \
+      --batch-size 400 \
+      --exp-dir rnnlm_char/exp \
+      --lm-data data/lm_char/sorted_lm_data.pt \
+      --lm-data-valid data/lm_char/sorted_lm_data-valid.pt \
+      --vocab-size 5537 \
+      --master-port 12340
+  fi
 fi
 
 if [ $stage -le 22 ] && [ $stop_stage -ge 22 ]; then
   log "Stage 22: Prepare pinyin based lang"
   for token in full_with_tone partial_with_tone; do
     lang_dir=data/lang_${token}
+    mkdir -p $lang_dir
     if [ ! -f $lang_dir/tokens.txt ]; then
       cp data/lang_char/words.txt $lang_dir/words.txt
-      python local/prepare_pinyin.py \
+      python3 ./local/prepare_pinyin.py \
         --token-type $token \
         --lang-dir $lang_dir
     fi
-    python ./local/compile_lg.py --lang-dir $lang_dir
+    if [ ! -f $lang_dir/LG.pt ]; then
+      python3 ./local/compile_lg.py --lang-dir $lang_dir
+    fi
   done
 fi
 
 if [ $stage -le 23 ] && [ $stop_stage -ge 23 ]; then
   log "Stage 23: Modify transcript according to fixed results"
   # See https://github.com/wenet-e2e/WenetSpeech/discussions/54
-  wget -nc https://huggingface.co/datasets/yuekai/wenetspeech_paraformer_fixed_transcript/resolve/main/text.fix -O data/fbank/text.fix
-  python local/fix_manifest.py \
-    --fixed-transcript-path data/fbank/text.fix \
-    --training-subset L
+  if [ ! -f data/fbank/text.fix ]; then
+    wget -nc https://huggingface.co/datasets/yuekai/wenetspeech_paraformer_fixed_transcript/resolve/main/text.fix -O data/fbank/text.fix
+  fi
+  if [ ! -f data/fbank/.fix_completed ]; then
+    python3 ./local/fix_manifest.py \
+      --fixed-transcript-path data/fbank/text.fix \
+      --training-subset L
+    touch data/fbank/.fix_completed
+  fi
 fi

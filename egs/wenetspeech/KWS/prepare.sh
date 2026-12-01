@@ -30,23 +30,23 @@ if [ $stage -le 0 ] && [ $stop_stage -ge 0 ]; then
     ./prepare.sh --stage 22 --stop-stage 22
     popd
     pushd data/fbank
-    ln -svf $(realpath ../ASR/data/fbank/cuts_DEV.jsonl.gz) .
-    ln -svf $(realpath ../ASR/data/fbank/feats_DEV.lca) .
-    ln -svf $(realpath ../ASR/data/fbank/cuts_TEST_NET.jsonl.gz) .
-    ln -svf $(realpath ../ASR/data/fbank/feats_TEST_NET.lca) .
-    ln -svf $(realpath ../ASR/data/fbank/cuts_TEST_MEETING.jsonl.gz) .
-    ln -svf $(realpath ../ASR/data/fbank/feats_TEST_MEETING.lca) .
-    ln -svf $(realpath ../ASR/data/fbank/cuts_L.jsonl.gz) .
-    ln -svf $(realpath ../ASR/data/fbank/L_split_1000) .
-    ln -svf $(realpath ../ASR/data/fbank/cuts_M.jsonl.gz) .
-    ln -svf $(realpath ../ASR/data/fbank/M_split_1000) .
-    ln -svf $(realpath ../ASR/data/fbank/cuts_S.jsonl.gz) .
-    ln -svf $(realpath ../ASR/data/fbank/S_split_1000) .
-    ln -svf $(realpath ../ASR/data/fbank/musan_cuts.jsonl.gz) .
-    ln -svf $(realpath ../ASR/data/fbank/musan_feats) .
+    ln -svf $(realpath ../../../ASR/data/fbank/cuts_DEV.jsonl.gz) .
+    ln -svf $(realpath ../../../ASR/data/fbank/feats_DEV.lca) .
+    ln -svf $(realpath ../../../ASR/data/fbank/cuts_TEST_NET.jsonl.gz) .
+    ln -svf $(realpath ../../../ASR/data/fbank/feats_TEST_NET.lca) .
+    ln -svf $(realpath ../../../ASR/data/fbank/cuts_TEST_MEETING.jsonl.gz) .
+    ln -svf $(realpath ../../../ASR/data/fbank/feats_TEST_MEETING.lca) .
+    ln -svf $(realpath ../../../ASR/data/fbank/cuts_L.jsonl.gz) .
+    ln -svf $(realpath ../../../ASR/data/fbank/L_split_1000) .
+    ln -svf $(realpath ../../../ASR/data/fbank/cuts_M.jsonl.gz) .
+    ln -svf $(realpath ../../../ASR/data/fbank/M_split_1000) .
+    ln -svf $(realpath ../../../ASR/data/fbank/cuts_S.jsonl.gz) .
+    ln -svf $(realpath ../../../ASR/data/fbank/S_split_1000) .
+    ln -svf $(realpath ../../../ASR/data/fbank/musan_cuts.jsonl.gz) .
+    ln -svf $(realpath ../../../ASR/data/fbank/musan_feats) .
     popd
     pushd data
-    ln -svf $(realpath ../ASR/data/lang_partial_tone) .
+    ln -svf $(realpath ../../ASR/data/lang_partial_with_tone) lang_partial_tone
     popd
     touch data/fbank/.wenetspeech.done
   else
@@ -59,7 +59,9 @@ if [ $stage -le 1 ] && [ $stop_stage -ge 1 ]; then
   mkdir -p data/fbank
   if [ ! -e data/fbank/.cn_speech_commands.done ]; then
     pushd data
-    git clone https://github.com/pkufool/open-commands.git
+    if [ ! -d open-commands ]; then
+      git clone https://github.com/pkufool/open-commands.git
+    fi
     ln -svf $(realpath ./open-commands/CN/small/commands.txt) commands_small.txt
     ln -svf $(realpath ./open-commands/CN/large/commands.txt) commands_large.txt
     pushd open-commands

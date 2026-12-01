@@ -38,3 +38,4 @@ node_modules
 *.arpa
 
 .idea
+.*_completed
